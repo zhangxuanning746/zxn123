@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>坦克大战</title>
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/screens.css">
+<link rel="stylesheet" href="css/hud.css">
+</head>
+<body>
+
+<!-- 待机页 -->
+<section id="screen-splash" class="screen active">
+  <canvas id="splash-canvas"></canvas>
+  <div class="splash-content">
+    <h1 class="splash-logo">坦克大战</h1>
+    <p class="splash-sub">TANK BATTLE <span class="zxn-mark">· Z X N ·</span></p>
+    <p class="splash-hint">点击任意处 / 按任意键进入</p>
+  </div>
+</section>
+
+<!-- 主菜单 -->
+<section id="screen-home" class="screen">
+  <div class="home-bg"></div>
+  <div class="panel home-panel">
+    <h1 class="home-title">坦克大战</h1>
+    <p class="home-sub">TANK BATTLE</p>
+    <div class="home-menu">
+      <button class="btn primary" data-go="mode">开始游戏</button>
+      <button class="btn" id="btn-help" data-go="help">操作说明</button>
+      <button class="btn" data-go="codex">图鉴</button>
+      <button class="btn" data-go="shop">商城</button>
+      <button class="btn ach-btn" data-go="achievement">成就 <span id="ach-home-dot" class="dot hidden"></span></button>
+      <button class="btn" data-go="leaderboard">排行榜</button>
+      <button class="btn" data-go="settings">设置</button>
+    </div>
+    <div class="home-foot">
+      <span id="sound-toggle" class="link">🔊 音效：开</span>
+      <span class="ver">v1.0.0</span>
+    </div>
+  </div>
+  <canvas id="home-canvas"></canvas>
+</section>
+
+<!-- 操作说明（覆盖层，可从主菜单打开） -->
+<div id="help-overlay" class="overlay hidden">
+  <div class="panel help-panel">
+    <h2 class="screen-title">操作说明</h2>
+    <div class="help-grid">
+      <div class="help-col">
+        <h3>🎮 单人 / P1</h3>
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</p>
+        <p><kbd>空格</kbd> 开火</p>
+      </div>
+      <div class="help-col">
+        <h3>👥 P2（双人）</h3>
+        <p><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 移动</p>
+        <p><kbd>回车</kbd> 开火</p>
+      </div>
+      <div class="help-col">
+        <h3>⚙️ 通用</h3>
+        <p><kbd>Esc</kbd> / <kbd>P</kbd> 暂停</p>
+        <p>吃道具强化：⭐火力 🛡护盾 ⚡加速</p>
+        <p>💥核弹清屏 ⏱冻结敌人 ❤加命 🔫三连发</p>
+      </div>
+      <div class="help-col goal">
+        <h3>🎯 目标</h3>
+        <p>关卡/合作：守住基地 <kbd>@</kbd>，全歼敌人</p>
+        <p>生存：顶住波次刷分</p>
+        <p>对战：率先击杀得分获胜</p>
+      </div>
+    </div>
+    <button class="btn primary" id="btn-help-close">知道了</button>
+  </div>
+</div>
+
+<!-- 图鉴（敌人 + 道具） -->
+<div id="codex-overlay" class="overlay hidden">
+  <div class="panel codex-panel">
+    <h2 class="screen-title">📖 图鉴</h2>
+    <div class="codex-tabs">
+      <button class="codex-tab active" id="tab-enemies">敌人</button>
+      <button class="codex-tab" id="tab-powerups">道具</button>
+      <button class="codex-tab" id="tab-obstacles">障碍物</button>
+    </div>
+    <div id="codex-enemies" class="codex-body"></div>
+    <div id="codex-powerups" class="codex-body hidden"></div>
+    <div id="codex-obstacles" class="codex-body hidden"></div>
+    <button class="btn primary" id="btn-codex-close">返回</button>
+  </div>
+</div>
+
+<!-- 关卡介绍（开始前：地图 / 敌人 / 道具，可翻页） -->
+<div id="level-intro" class="overlay hidden">
+  <div class="panel intro-panel">
+    <h2 class="screen-title" id="intro-title">关卡介绍</h2>
+    <div class="intro-pages">
+      <div class="intro-page active" id="intro-page-map"></div>
+      <div class="intro-page" id="intro-page-mission"></div>
+      <div class="intro-page" id="intro-page-enemies"></div>
+      <div class="intro-page" id="intro-page-powerups"></div>
+    </div>
+    <div class="intro-nav">
+      <button class="btn small" id="intro-prev">◀ 上一页</button>
+      <span class="intro-counter" id="intro-counter">1 / 3</span>
+      <button class="btn small" id="intro-next">下一页 ▶</button>
+    </div>
+    <!-- 操作栏：不参与翻页 -->
+    <div class="intro-actions">
+      <button class="btn primary" id="intro-start">开始游戏</button>
+      <button class="btn" id="intro-back">返回</button>
+      <button class="btn" id="intro-home">返回主菜单</button>
+    </div>
+  </div>
+</div>
+
+<!-- 技能选择（无尽模式每 3 波弹一次） -->
+<div id="skill-overlay" class="overlay hidden">
+  <div class="panel skill-panel">
+    <h2 class="screen-title">选择技能</h2>
+    <p class="skill-tip">每 3 波可获得一个技能或升级已有技能（游戏中已暂停）</p>
+    <div id="skill-cards" class="skill-cards"></div>
+  </div>
+</div>
+
+<!-- 模式选择 -->
+<section id="screen-mode" class="screen">
+  <div class="panel">
+    <h2 class="screen-title">选择模式</h2>
+    <div id="mode-cards" class="mode-cards"></div>
+    <button class="btn" data-go="home">返回</button>
+  </div>
+</section>
+
+<!-- 选关 -->
+<section id="screen-level" class="screen">
+  <div class="panel">
+    <h2 class="screen-title">选择关卡</h2>
+    <div id="level-grid" class="level-grid"></div>
+    <button class="btn" data-go="mode">返回</button>
+  </div>
+</section>
+
+<!-- 游戏页 -->
+<section id="screen-game" class="screen">
+  <div id="game-wrap">
+    <canvas id="game-canvas" width="416" height="416"></canvas>
+  </div>
+  <div id="hud"></div>
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="panel mini">
+      <h2>已暂停</h2>
+      <button class="btn primary" id="btn-resume">继续</button>
+      <button class="btn" id="btn-restart">重新开始</button>
+      <button class="btn" data-go="home">返回主菜单</button>
+    </div>
+  </div>
+  <div id="game-over-overlay" class="overlay hidden">
+    <div class="panel">
+      <h2 id="go-title">游戏结束</h2>
+      <p id="go-msg"></p>
+      <button class="btn primary" id="btn-retry">再战一局</button>
+      <button class="btn" data-go="home">返回主菜单</button>
+    </div>
+  </div>
+  <!-- 死亡结算 -->
+  <div id="death-overlay" class="overlay hidden">
+    <div class="panel">
+      <h2 class="death-title">☠ 你阵亡了</h2>
+      <p id="death-sub" class="muted-sub">本局战报 · 死亡结算</p>
+      <div id="death-stats" class="stats"></div>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-death-retry">再战一局</button>
+        <button class="btn" data-go="home">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 结算页 -->
+<section id="screen-result" class="screen">
+  <div class="panel">
+    <h2 id="result-title" class="screen-title">通关</h2>
+    <div class="score-big"><span id="result-score">0</span></div>
+    <div class="stars" id="result-stars"></div>
+    <div id="result-stats" class="stats"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="btn-next">再来一局</button>
+      <button class="btn" id="btn-restart-result">重新开始</button>
+      <button class="btn" data-go="home">返回主菜单</button>
+    </div>
+  </div>
+</section>
+
+<!-- 排行榜 -->
+<section id="screen-leaderboard" class="screen">
+  <div class="panel">
+    <h2 class="screen-title">排行榜</h2>
+    <div id="lb-modes" class="lb-modes"></div>
+    <table id="lb-table" class="lb-table">
+      <thead><tr><th>#</th><th>名称</th><th>分数</th><th>波次</th><th>用时</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <button class="btn" data-go="home">返回</button>
+  </div>
+</section>
+
+<!-- 成就系统 -->
+<section id="screen-achievement" class="screen">
+  <div class="panel ach-panel">
+    <h2 class="screen-title">成就</h2>
+    <div class="ach-progress">收集进度 <span class="hud-value" id="ach-progress">0 / 0</span></div>
+    <div id="ach-list" class="ach-list"></div>
+    <button class="btn" data-go="home">返回主菜单</button>
+  </div>
+</section>
+
+<!-- 成就等级要求弹窗 -->
+<div id="achreq-overlay" class="overlay hidden">
+  <div class="panel achreq-panel">
+    <div class="achreq-title"><span id="achreq-name">成就</span> <span id="achreq-lvl" class="lvl-badge"></span></div>
+    <div id="achreq-body" class="achreq-body"></div>
+    <div id="achreq-prog" class="achreq-prog"></div>
+    <button class="btn primary" id="achreq-close">知道了</button>
+  </div>
+</div>
+
+<!-- 商城 -->
+<section id="screen-shop" class="screen">
+  <div class="shop-gold" id="shop-gold">🪙 0</div>
+  <div class="panel shop-panel">
+    <h2 class="screen-title">商城</h2>
+    <p class="shop-tip">击杀敌人获取金币，购买并「登场」心仪的坦克，应用于闯关与无尽模式</p>
+    <div id="shop-list" class="shop-list"></div>
+    <button class="btn" data-go="home">返回主菜单</button>
+  </div>
+</section>
+
+<!-- 双人模式坦克选择（对战 / 合作，P1 与 P2 各选一台） -->
+<section id="screen-tankselect" class="screen">
+  <div class="panel ts-panel">
+    <h2 class="screen-title" id="ts-title">选择坦克</h2>
+    <div id="ts-arena" class="ts-arena"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="ts-start">开始游戏</button>
+      <button class="btn" data-go="mode">返回</button>
+    </div>
+  </div>
+</section>
+
+<!-- 设置 -->
+<section id="screen-settings" class="screen">
+  <div class="panel">
+    <h2 class="screen-title">设置</h2>
+    <div class="setting-row">
+      <label>音效</label>
+      <button class="btn" id="set-sound">开</button>
+    </div>
+    <div class="setting-row">
+      <label>粒子效果</label>
+      <select id="set-particle" class="input">
+        <option value="high">高</option>
+        <option value="medium">中</option>
+        <option value="low">低</option>
+      </select>
+    </div>
+    <button class="btn" data-go="home">返回</button>
+  </div>
+</section>
+
+<script src="js/constants.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/input.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/entity.js"></script>
+<script src="js/map.js"></script>
+<script src="js/bullet.js"></script>
+<script src="js/enemy.js"></script>
+<script src="js/powerup.js"></script>
+<script src="js/tank.js"></script>
+<script src="js/shop.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/modes/levels.js"></script>
+<script src="js/modes/base.js"></script>
+<script src="js/modes/campaign.js"></script>
+<script src="js/modes/survival.js"></script>
+<script src="js/modes/versus.js"></script>
+<script src="js/modes/coop.js"></script>
+<script src="js/screens.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
